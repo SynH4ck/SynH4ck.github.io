@@ -1,0 +1,5 @@
+# Security contact for synh4ck.github.io (RFC 9116)
+Contact: https://synh4ck.github.io/#contact
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: it, en
+Canonical: https://synh4ck.github.io/.well-known/security.txt
