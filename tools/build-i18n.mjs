@@ -4,7 +4,7 @@
 // Text comes from index.html (English) and assets/i18n.js (the other languages).
 //
 // Usage: node tools/build-i18n.mjs _site
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import vm from 'node:vm';
 import { parseHTML } from 'linkedom';
@@ -19,13 +19,19 @@ const LANGS = ['en', 'it', 'fr', 'de'];
 const ctx = {};
 vm.createContext(ctx);
 vm.runInContext(readFileSync(join(site, 'assets/i18n.js'), 'utf8') +
-  '\n;globalThis.__d={I18N,SECTORS,PHRASES,NAMES,CV,META};', ctx);
-const { I18N, SECTORS, PHRASES, NAMES, CV, META } = ctx.__d;
-for (const l of LANGS) if (!META[l] || !CV[l] || !SECTORS[l] || !PHRASES[l]) throw new Error(`Missing data for "${l}" in assets/i18n.js`);
+  '\n;globalThis.__d={I18N,NAMES,CV,META};', ctx);
+const { I18N, NAMES, CV, META } = ctx.__d;
+for (const l of LANGS) if (!META[l] || !CV[l] || !NAMES[l]) throw new Error(`Missing data for "${l}" in assets/i18n.js`);
 
-const source = readFileSync(join(site, 'index.html'), 'utf8');
+// Site settings: the Worker address and the Turnstile site key (both public)
+const config = JSON.parse(readFileSync(new URL('../site.config.json', import.meta.url), 'utf8'));
+const apiOrigin = config.apiOrigin, siteKey = config.turnstileSiteKey;
+if (!/^https:\/\/[a-z0-9.-]+$/.test(apiOrigin)) throw new Error('site.config.json: apiOrigin must be https://host, got ' + apiOrigin);
+if (!/^[0-9A-Za-z_-]{10,}$/.test(siteKey)) throw new Error('site.config.json: turnstileSiteKey is not set');
+const fill = s => s.replaceAll('__API_ORIGIN__', apiOrigin).replaceAll('__TURNSTILE_SITEKEY__', siteKey);
+
+const source = fill(readFileSync(join(site, 'index.html'), 'utf8'));
 const doctype = '<!DOCTYPE html>\n';
-const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const render = v => Array.isArray(v) ? v.map(t => `<li>${t}</li>`).join('') : v;
 
 function setAttr(document, selector, attr, value) {
@@ -57,15 +63,13 @@ function build(lang, url) {
     if (k in dict) n.innerHTML = render(dict[k]);
   }
 
-  // Language menu, CV button, sectors strip, first terminal line
-  for (const a of document.querySelectorAll('[data-set-lang]')) a.setAttribute('aria-checked', String(a.getAttribute('data-set-lang') === lang));
-  setAttr(document, '#langFlag use', 'href', `#flag-${lang}`);
-  document.getElementById('langCode').textContent = lang.toUpperCase();
-  setAttr(document, '#langBtn', 'aria-label', `Language: ${NAMES[lang]}`);
-  setAttr(document, '#cvBtn', 'href', CV[lang]);
-  const items = SECTORS[lang].map(s => `<span>${esc(s)}</span>`).join('');
-  document.getElementById('marquee').innerHTML = items + items;
-  document.getElementById('typed').textContent = PHRASES[lang][0];
+  // Language links, CV links, privacy notice links
+  for (const a of document.querySelectorAll('[data-set-lang]')) {
+    if (a.getAttribute('data-set-lang') === lang) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
+  for (const a of document.querySelectorAll('.cv-link')) a.setAttribute('href', CV[lang]);
+  for (const a of document.querySelectorAll('.privacy-link')) a.setAttribute('href', m.privacy);
 
   return doctype + document.documentElement.outerHTML + '\n';
 }
@@ -78,3 +82,14 @@ for (const l of LANGS) {
 // The home page stays English (it sends visitors to their language, see assets/theme.js)
 writeFileSync(join(site, 'index.html'), build('en', `${ORIGIN}/`));
 console.log('built /');
+
+// Nothing may be published with a placeholder left in it
+(function check(dir) {
+  for (const f of readdirSync(dir)) {
+    const p = join(dir, f);
+    if (statSync(p).isDirectory()) { check(p); continue; }
+    if (!/\.(html|js|css|txt|xml|json)$/.test(f)) continue;
+    const t = readFileSync(p, 'utf8');
+    if (/__(API_ORIGIN|TURNSTILE_SITEKEY|SET_ME)__/.test(t)) throw new Error('Placeholder left in ' + p);
+  }
+})(site);
