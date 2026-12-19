@@ -1,5 +1,12 @@
-/* theme before paint: dark by default, light if the visitor chose it */
-(function(){ try{ if(localStorage.getItem('theme')==='light') document.documentElement.setAttribute('data-theme','light'); }catch(e){} })();
+/* Runs first, in <head>. */
+
+/* Clickjacking: GitHub Pages cannot send frame-ancestors, so refuse to show the
+   site inside another site's frame. */
+(function(){
+  if(window.top===window.self) return;
+  document.documentElement.style.display='none';
+  try{ window.top.location.replace(window.self.location.href); }catch(e){}
+})();
 
 /* Home page (/): open the visitor's language. Saved choice first, then the browser language.
    /en/, /it/, /fr/ and /de/ always stay in their own language, so those are the links to share. */

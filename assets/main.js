@@ -1,96 +1,33 @@
 document.documentElement.classList.add('js');
 
 (function(){
-  var d=document.documentElement;
-  var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   function store(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
   function read(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function forget(k){ try{ localStorage.removeItem(k); }catch(e){} }
 
-  // keep the English text written in the page so we can switch back to it
-  var nodes=document.querySelectorAll('[data-i18n]');
-  var EN={};
-  nodes.forEach(function(n){ var k=n.dataset.i18n; if(!(k in EN)) EN[k]=n.innerHTML; });
-
-  function render(k,v){
-    if(Array.isArray(v)) return v.map(function(t){ return '<li>'+t+'</li>'; }).join('');
-    return v;
-  }
-
-  // Terminal typing
-  var typed=document.getElementById('typed'), tTimer=null, pIndex=0, curLang='en';
-  function typeLoop(){
-    clearTimeout(tTimer);
-    var list=PHRASES[curLang], text=list[pIndex%list.length], i=0;
-    if(reduce){ typed.textContent=text; return; }
-    (function type(){
-      typed.textContent=text.slice(0,i++);
-      if(i<=text.length){ tTimer=setTimeout(type,55); }
-      else { tTimer=setTimeout(erase,2200); }
-    })();
-    function erase(){
-      var s=typed.textContent;
-      if(s.length){ typed.textContent=s.slice(0,-1); tTimer=setTimeout(erase,25); }
-      else { pIndex++; tTimer=setTimeout(typeLoop,350); }
-    }
-  }
-
-  // Sectors marquee (content doubled so the loop is seamless)
-  var mq=document.getElementById('marquee');
-  function buildMarquee(l){
-    var items=SECTORS[l].map(function(s){ return '<span>'+s.replace(/&/g,'&amp;')+'</span>'; }).join('');
-    mq.innerHTML=items+items;
-  }
-
-  function setLang(l){
-    if(!CV[l]) l='en';
-    curLang=l; d.lang=l;
-    var dict=I18N[l]||{};
-    nodes.forEach(function(n){
-      var k=n.dataset.i18n;
-      var v=(l==='en')?EN[k]:(k in dict?render(k,dict[k]):EN[k]);
-      n.innerHTML=v;
-    });
-    document.getElementById('cvBtn').setAttribute('href',CV[l]);
-    document.querySelectorAll('[data-set-lang]').forEach(function(b){ b.setAttribute('aria-checked',String(b.dataset.setLang===l)); });
-    document.querySelector('#langFlag use').setAttribute('href','#flag-'+l);
-    document.getElementById('langCode').textContent=l.toUpperCase();
-    document.getElementById('langBtn').setAttribute('aria-label','Language: '+NAMES[l]);
-    buildMarquee(l);
-    pIndex=0; typeLoop();
-  }
-  // Language menu
-  var langBtn=document.getElementById('langBtn'), langMenu=document.getElementById('langMenu');
-  var opts=[].slice.call(langMenu.querySelectorAll('[data-set-lang]'));
-  function openMenu(focusCurrent){
-    langMenu.hidden=false; langBtn.setAttribute('aria-expanded','true');
-    if(focusCurrent){ (langMenu.querySelector('[aria-checked="true"]')||opts[0]).focus(); }
-  }
-  function closeMenu(refocus){
-    langMenu.hidden=true; langBtn.setAttribute('aria-expanded','false');
-    if(refocus) langBtn.focus();
-  }
-  langBtn.addEventListener('click',function(){ langMenu.hidden?openMenu(false):closeMenu(false); });
-  langBtn.addEventListener('keydown',function(e){ if(e.key==='ArrowDown'){ e.preventDefault(); openMenu(true); } });
-  opts.forEach(function(b,i){
-    b.addEventListener('click',function(e){
-      // each language has its own address: remember the choice and go there, keeping the section
-      e.preventDefault(); store('lang',b.dataset.setLang);
-      location.href=b.getAttribute('href')+location.hash;
-    });
-    b.addEventListener('keydown',function(e){
-      if(e.key==='ArrowDown'){ e.preventDefault(); opts[(i+1)%opts.length].focus(); }
-      else if(e.key==='ArrowUp'){ e.preventDefault(); opts[(i-1+opts.length)%opts.length].focus(); }
-      else if(e.key==='Escape'){ closeMenu(true); }
-      else if(e.key==='Tab'){ closeMenu(false); }
+  // Language links: remember the choice (the home page uses it, see assets/theme.js)
+  document.querySelectorAll('[data-set-lang]').forEach(function(a){
+    a.addEventListener('click',function(e){
+      e.preventDefault(); store('lang',a.dataset.setLang);
+      location.href=a.getAttribute('href')+location.hash;
     });
   });
-  document.addEventListener('click',function(e){ if(!langMenu.hidden && !document.getElementById('lang').contains(e.target)) closeMenu(false); });
-  document.addEventListener('keydown',function(e){ if(e.key==='Escape' && !langMenu.hidden) closeMenu(true); });
-  // The page language comes from the address (/it/, /fr/...); see assets/theme.js for the home page
-  setLang(CV[d.lang]?d.lang:'en');
 
+  /* ─── Privacy choices ─────────────────────────────────────────
+     Two optional tools, each with its own consent:
+     analytics  Google Analytics (visit statistics)
+     log        visitor log (assets/visitor-log.js)
+     Nothing loads before the visitor chooses. */
+  var CONSENT_KEY='privacy-consent', CONSENT_VERSION=1;
+  var box=document.getElementById('consent');
+  var cA=document.getElementById('cAnalytics'), cL=document.getElementById('cLog');
 
-  // Analytics: Google Analytics loads only after the visitor accepts (GDPR / ePrivacy).
+  function readConsent(){
+    try{ var c=JSON.parse(read(CONSENT_KEY)); if(c && c.v===CONSENT_VERSION) return c; }catch(e){}
+    return null;
+  }
+
+  // Google Analytics
   var GA_ID='G-GVCDVJTYJL', gaLoaded=false;
   function loadGA(){
     if(gaLoaded) return; gaLoaded=true;
@@ -112,54 +49,118 @@ document.documentElement.classList.add('js');
       }
     });
   }
-  var consentBox=document.getElementById('consent');
-  function decide(v){
-    store('consent',v); consentBox.hidden=true;
-    if(v==='yes') loadGA(); else { clearGA(); if(gaLoaded) location.reload(); }
-  }
-  document.getElementById('consentYes').addEventListener('click',function(){ decide('yes'); });
-  document.getElementById('consentNo').addEventListener('click',function(){ decide('no'); });
-  document.getElementById('consentOpen').addEventListener('click',function(){ consentBox.hidden=false; document.getElementById('consentYes').focus(); });
-  var consent=read('consent');
-  if(consent==='yes') loadGA(); else if(consent!=='no') consentBox.hidden=false;
 
-  // Theme
-  document.getElementById('themeBtn').addEventListener('click',function(){
-    var next=d.getAttribute('data-theme')==='light'?'dark':'light';
-    d.setAttribute('data-theme',next); store('theme',next);
+  // Visitor log: its two scripts are fetched only after consent
+  var logLoading=null;
+  function loadScript(src){
+    return new Promise(function(ok,ko){
+      var s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=ko; document.head.appendChild(s);
+    });
+  }
+  function startLog(){
+    if(!logLoading){
+      logLoading=loadScript('/assets/thumbmark.umd.js')
+        .then(function(){ return loadScript('/assets/visitor-log.js'); })
+        .then(function(){ window.VisitorLog.start(); })
+        .catch(function(){});
+    }
+    return logLoading;
+  }
+  function logEvent(name,extra){
+    var c=readConsent();
+    if(c && c.log) startLog().then(function(){ if(window.VisitorLog) window.VisitorLog.event(name,extra); });
+  }
+  function clearLog(){
+    try{ Object.keys(localStorage).forEach(function(k){ if(/^(thumbmark|visitor-log)/i.test(k)) localStorage.removeItem(k); }); }catch(e){}
+  }
+
+  function apply(c,changed){
+    if(c.analytics) loadGA(); else clearGA();
+    if(c.log) startLog(); else clearLog();
+    // a tool that was running and has just been turned off stops only with a reload
+    if(changed && ((gaLoaded && !c.analytics) || (logLoading && !c.log))) location.reload();
+  }
+  function decide(analytics,log){
+    var c={v:CONSENT_VERSION, analytics:!!analytics, log:!!log, date:new Date().toISOString()};
+    store(CONSENT_KEY,JSON.stringify(c)); box.hidden=true;
+    apply(c,true);
+  }
+  function openBox(focus){
+    var c=readConsent()||{};
+    cA.checked=!!c.analytics; cL.checked=!!c.log;
+    box.hidden=false; if(focus) cA.focus();
+  }
+
+  document.getElementById('consentAll').addEventListener('click',function(){ decide(true,true); });
+  document.getElementById('consentNone').addEventListener('click',function(){ decide(false,false); });
+  document.getElementById('consentSave').addEventListener('click',function(){ decide(cA.checked,cL.checked); });
+  document.getElementById('consentOpen').addEventListener('click',function(){ openBox(true); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape' && !box.hidden && readConsent()) box.hidden=true; });
+
+  forget('consent'); // choice saved by the previous version of the site
+  var saved=readConsent();
+  if(saved) apply(saved,false); else openBox(false);
+
+  // Events recorded in the visitor log (only with consent)
+  document.querySelectorAll('a[href$=".pdf"]').forEach(function(a){
+    a.addEventListener('click',function(){ logEvent('cv_download',{file:a.getAttribute('href')}); });
   });
+  /* ─── Contact form ──────────────────────────────────────────
+     Sent to the site API (Cloudflare Worker), which keeps the sender's IP,
+     allows one message per IP every 24 hours and checks Turnstile. */
+  var form=document.getElementById('contactForm');
+  if(form){
+    var API=(document.querySelector('meta[name="site-api"]')||{}).content||'';
+    var tsBox=document.getElementById('turnstile'), status=document.getElementById('formStatus');
+    var tsLoading=null, tsWidget=null, tsToken='';
+    function msg(k){ var el=document.querySelector('#formMsgs [data-msg="'+k+'"]'); return el?el.textContent:k; }
+    function say(k,kind){ status.textContent=msg(k); status.className='status'+(kind?' is-'+kind:''); }
+    function loadTurnstile(){
+      if(tsLoading) return tsLoading;
+      tsLoading=loadScript('https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit').then(function(){
+        tsWidget=window.turnstile.render(tsBox,{
+          sitekey:tsBox.dataset.sitekey, action:'contact', appearance:'interaction-only',
+          language:document.documentElement.lang,
+          callback:function(t){ tsToken=t; },
+          'expired-callback':function(){ tsToken=''; },
+          'error-callback':function(){ tsToken=''; }
+        });
+      });
+      return tsLoading;
+    }
+    function waitToken(ms){
+      return new Promise(function(ok){
+        var t0=Date.now();
+        (function check(){ if(tsToken||Date.now()-t0>ms) ok(tsToken); else setTimeout(check,150); })();
+      });
+    }
+    form.addEventListener('focusin',function(){ loadTurnstile().catch(function(){}); });
 
-  // Header background after scrolling
-  var top=document.getElementById('top');
-  function onScroll(){ top.classList.toggle('scrolled',scrollY>20); }
-  addEventListener('scroll',onScroll,{passive:true}); onScroll();
-
-  // Mobile menu
-  var navEl=document.getElementById('nav'), mb=document.getElementById('menuBtn');
-  mb.addEventListener('click',function(){ var o=navEl.classList.toggle('open'); mb.setAttribute('aria-expanded',String(o)); });
-  navEl.querySelectorAll('a').forEach(function(a){ a.addEventListener('click',function(){ navEl.classList.remove('open'); mb.setAttribute('aria-expanded','false'); }); });
-
-  // Scan line travels the full height of the photo frame
-  var tg=document.getElementById('target');
-  function setH(){ tg.style.setProperty('--h',tg.offsetHeight+'px'); }
-  setH(); addEventListener('resize',setH);
-
-  // Count-up numbers and reveal on scroll
-  function countUp(el){
-    var end=+el.dataset.count, suf=el.dataset.suffix||'', t0=null;
-    if(reduce){ el.textContent=end+suf; return; }
-    function step(t){ if(!t0) t0=t; var p=Math.min((t-t0)/1100,1), e=1-Math.pow(1-p,3);
-      el.textContent=Math.round(end*e)+suf; if(p<1) requestAnimationFrame(step); }
-    requestAnimationFrame(step);
-  }
-  if('IntersectionObserver' in window){
-    var io=new IntersectionObserver(function(es){
-      es.forEach(function(e){ if(!e.isIntersecting) return;
-        if(e.target.dataset.count) countUp(e.target); else e.target.classList.add('in');
-        io.unobserve(e.target); });
-    },{threshold:.15});
-    document.querySelectorAll('.reveal,[data-count]').forEach(function(el){ io.observe(el); });
-  } else {
-    document.querySelectorAll('.reveal').forEach(function(el){ el.classList.add('in'); });
+    form.addEventListener('submit',function(e){
+      e.preventDefault();
+      if(form.getAttribute('aria-busy')==='true') return;
+      var f=form.elements;
+      var data={ name:f.name.value.trim(), email:f.email.value.trim(), message:f.message.value.trim(),
+                 _gotcha:f._gotcha.value, lang:document.documentElement.lang };
+      if(data.name.length<2 || !f.email.checkValidity() || !data.email || data.message.length<10){ say('invalid','error'); return; }
+      form.setAttribute('aria-busy','true'); say('sending');
+      loadTurnstile().then(function(){ return waitToken(15000); }).then(function(token){
+        if(!token) throw {code:'challenge'};
+        data.token=token;
+        return fetch(API+'/contact',{ method:'POST', credentials:'omit', referrerPolicy:'strict-origin',
+          headers:{'Content-Type':'application/json'}, body:JSON.stringify(data) });
+      }).then(function(r){
+        return r.json().catch(function(){ return {}; }).then(function(j){
+          if(r.ok && j.ok){ say('ok','ok'); form.reset(); logEvent('contact_form'); return; }
+          throw {code:j.error||'error'};
+        });
+      }).catch(function(err){
+        var c=(err&&err.code)||'error';
+        say(['rate_limited','busy','invalid','challenge'].indexOf(c)>=0?c:'error','error');
+      }).then(function(){
+        form.removeAttribute('aria-busy'); tsToken='';
+        if(window.turnstile && tsWidget!==null) window.turnstile.reset(tsWidget);
+      });
+    });
   }
 })();
