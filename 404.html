@@ -3,40 +3,27 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; script-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
-<title>404 — Andrea Guida</title>
+<title>Page not found — Andrea Guida</title>
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
-<style>
-@font-face{font-family:'JetBrains Mono';font-style:normal;font-display:swap;font-weight:400;src:url(/assets/fonts/jetbrains-mono-latin-400-normal.woff2) format('woff2');}
-@font-face{font-family:'JetBrains Mono';font-style:normal;font-display:swap;font-weight:600;src:url(/assets/fonts/jetbrains-mono-latin-600-normal.woff2) format('woff2');}
-*{box-sizing:border-box;margin:0;padding:0;}
-html,body{height:100%;}
-body{display:grid;place-items:center;padding:1.5rem;background:#0e1a28;color:#e6eef6;font:400 1rem/1.7 'JetBrains Mono',ui-monospace,monospace;}
-.term{width:100%;max-width:40rem;border:1px solid #243a53;border-radius:10px;background:#122236;overflow:hidden;}
-.bar{display:flex;gap:.4rem;align-items:center;padding:.65rem .9rem;border-bottom:1px solid #243a53;font-size:.75rem;color:#97a9bb;}
-.bar i{width:.65rem;height:.65rem;border-radius:50%;background:#243a53;}
-.bar span{margin-left:.5rem;}
-pre{padding:1.1rem 1.2rem 1.3rem;white-space:pre-wrap;}
-.p{color:#35d0ba;}
-.err{color:#ff7a7a;}
-.dim{color:#97a9bb;}
-a{color:#35d0ba;font-weight:600;}
-.cur{display:inline-block;width:.6em;height:1.1em;vertical-align:-.15em;background:#35d0ba;animation:b 1s steps(1) infinite;}
-@keyframes b{50%{opacity:0;}}
-@media (prefers-reduced-motion: reduce){.cur{animation:none;}}
-</style>
+<link rel="stylesheet" href="/assets/site.css">
 </head>
 <body>
-<main class="term">
-  <div class="bar"><i></i><i></i><i></i><span>guest@synh4ck: ~</span></div>
-<pre><span class="p">$</span> curl -I https://synh4ck.github.io<span class="dim">[this path]</span>
-<span class="err">HTTP/2 404 Not Found</span>
-
-<span class="dim"># Nothing here. No hidden endpoint either, I checked.</span>
-<span class="dim"># Pagina non trovata.</span>
-
-<span class="p">$</span> cd <a href="/">~/home</a> <span class="cur" aria-hidden="true"></span></pre>
+<header>
+  <div class="wrap bar"><a class="brand" href="/">Andrea Guida</a></div>
+</header>
+<main class="notfound">
+  <div class="wrap">
+    <p class="role">404</p>
+    <h1>Page not found</h1>
+    <p class="lede">The address may be mistyped, or the page has moved.</p>
+    <p class="lede" lang="it">Pagina non trovata: l'indirizzo potrebbe essere errato o la pagina è stata spostata.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="/en/">Go to the home page</a>
+      <a class="btn btn-secondary" href="/it/" lang="it">Vai alla home in italiano</a>
+    </div>
+  </div>
 </main>
 </body>
 </html>
