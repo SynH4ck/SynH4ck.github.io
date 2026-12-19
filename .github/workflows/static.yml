@@ -37,7 +37,15 @@ jobs:
         # Publish only the site, not the README, the workflow or git metadata
         run: |
           mkdir _site
-          rsync -a --exclude='.git' --exclude='.github' --exclude='_site' --exclude='README.md' ./ _site/
+          rsync -a --exclude='.git' --exclude='.github' --exclude='_site' --exclude='README.md' --exclude='tools' ./ _site/
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build one page per language (/en/, /it/, /fr/, /de/)
+        run: |
+          npm ci --prefix tools
+          node tools/build-i18n.mjs _site
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
