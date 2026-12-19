@@ -1,0 +1,19 @@
+name = "site-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+ALLOWED_ORIGIN = "https://synh4ck.github.io"
+TURNSTILE_HOSTNAME = "synh4ck.github.io"
+CONTACT_WINDOW_SECONDS = "86400"
+CONTACT_DAILY_CAP = "30"
+LOG_PER_HOUR = "120"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "site-api"
+database_id = "1e960199-0458-4aa5-8e2f-4efb35fa5193"
+
+# Secrets, set with `wrangler secret put` or in the dashboard, never here:
+#   TURNSTILE_SECRET, SHEET_URL, SHEET_SECRET
